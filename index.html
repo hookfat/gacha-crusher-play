@@ -197,7 +197,7 @@ const MONS={
 // 合體技：特定的主夥伴帶上特定隨從時，操作本身會改變
 const BONDS=[
  ['frog','whale','大蝦蟇','蓄力可以繼續往上累積，砸出半個畫面的巨坑。'],
- ['mouse','rabbit','雙拍','拍子快將近一倍，大雷也來得更勤。'],
+ ['mouse','rabbit','雙拍','拍子變快，大雷也來得更勤。'],
  ['fox','phoenix','朱狐','畫過的線會燃燒三秒。'],
  ['slime','mouse','雷油','放開時，整條油同時引爆，威力更強。'],
  ['octo','spider','千縛陣','封印時，圈內的扭蛋全被拉向中心。'],
@@ -493,16 +493,17 @@ const MAIN={
    if(k.down){m.c++;const u=Math.min(1,m.c/full);m.r=1.1+1.6*u*(s.bond?1.5:1);m.perfect=m.c>=full;if(m.c===Math.ceil(full))s.emit('perfect',{x:s.x,y:s.y});s.gauge={v:u,hot:m.perfect};if(m.c>full+24)slam(false)}
    else{if(k.up&&m.c>2)slam(m.perfect);m.c=0;m.perfect=false;s.gauge={v:0}}},
   bot:(s,b)=>({down:!(s.m.perfect&&b.t%3===0)})},
+ // P 拍長（60 格一秒，四拍正好一小節配樂）、W 對拍容許、K 補回放慢後少掉的出手次數
  // 每拍自動落雷；拍點前後點一下就是對拍，連續四次落大雷。漏拍或點偏只會讓連續次數歸零
- mouse:{init(s){s.m={n:0,c:0,hit:0,u:0}},step(s,k){const m=s.m,P=s.bond?18:32,W=s.bond?5:9;m.P=P;const ph=s.t%P;m.u=ph/P;
-   const bolt=f=>boltTo(s,s.x,s.y,5+m.c,9*f*(s.bond?.8:1),'mouse',0,2.5);
+ mouse:{init(s){s.m={n:0,c:0,hit:0,u:0}},step(s,k){const m=s.m,P=s.bond?28:40,W=s.bond?8:11,K=s.bond?1.24:1.25;m.P=P;const ph=s.t%P;m.u=ph/P;
+   const bolt=f=>boltTo(s,s.x,s.y,5+m.c,9*f*K,'mouse',0,2.5);
    if(ph===0){m.n++;s.emit('beat',{big:m.n%4===0});bolt(1);s.wipe(s.x,s.y,.8)}if(s.B&&ph===P>>1)bolt(.8);
    if(ph===W+1&&m.hit<m.n)m.c=0; // 這一拍沒點到
    if(k.dn){const beat=ph<=W?m.n:ph>=P-W?m.n+1:0;
     if(!beat){m.c=0;s.emit('grade',{x:s.x,y:s.y,s:ph<P/2?'慢了':'快了',bad:1})}
     else if(m.hit!==beat){m.hit=beat;m.c++;
-     if(m.c<4){s.emit('tap',{x:s.x,y:s.y,n:m.c});bolt(.9+m.c*.3);s.strike({x:s.x,y:s.y,r:1.5,d:(5+m.c*2)*(s.bond?.8:1),el:['volt'],w:.5,push:4,quiet:1});s.wipe(s.x,s.y,1.4)}
-     else{m.c=0;s.good=(s.good||0)+1;s.emit('grade',{x:s.x,y:s.y,s:'大雷'});s.emit('thunder',{x:s.x,y:s.y,r:2.9});for(const q of [-1.1,0,1.1])s.emit('arc',{pts:[[s.x+q*2.2,-1],[s.x+q-.5,s.y*.4],[s.x+q*.6+.4,s.y*.7],[s.x+q*.3,s.y]]});s.strike({x:s.x,y:s.y,r:2.9,d:44*(s.A?2:1)*(s.bond?.75:1),el:['volt'],w:1.4,push:9});s.wipe(s.x,s.y,3.4)}}}
+     if(m.c<4){s.emit('tap',{x:s.x,y:s.y,n:m.c});bolt(.9+m.c*.3);s.strike({x:s.x,y:s.y,r:1.5,d:(5+m.c*2)*K,el:['volt'],w:.5,push:4,quiet:1});s.wipe(s.x,s.y,1.4)}
+     else{m.c=0;s.good=(s.good||0)+1;s.emit('grade',{x:s.x,y:s.y,s:'大雷'});s.emit('thunder',{x:s.x,y:s.y,r:2.9});for(const q of [-1.1,0,1.1])s.emit('arc',{pts:[[s.x+q*2.2,-1],[s.x+q-.5,s.y*.4],[s.x+q*.6+.4,s.y*.7],[s.x+q*.3,s.y]]});s.strike({x:s.x,y:s.y,r:2.9,d:44*(s.A?2:1)*(s.bond?1.17:1.25),el:['volt'],w:1.4,push:9});s.wipe(s.x,s.y,3.4)}}}
    s.gauge={v:0,hot:m.c===3}},
   bot:(s,b)=>({down:s.t%s.m.P>s.m.P-3})},
  fox:{init(s){s.m={path:[],len:0}},step(s,k){const m=s.m,max=(s.B?15:9.5)*Math.sqrt(s.scale);s.speed=60;
@@ -792,7 +793,7 @@ const Art=(()=>{
 })();
 
 // 音樂與音效：樂器是 CC0 真人錄音，照 tools/audio 的譜算成 src/sound/*.ogg，建置時包進 SOUND（單檔版是 base64，網頁版是 sound/ 下的網址）
-// 配樂全部是 112.5 拍；踩拍夥伴用雙拍時改以 100 拍播放，並在每小節第一拍對齊
+// 踩拍夥伴出戰時，配樂改用夥伴的拍速播放（四拍一小節），並在每小節第一拍對齊
 const Snd={
  ctx:null,last:{},buf:{},cnt:{},rr:{},live:0,want:null,cur:null,old:[],pos:{},tempo:0,
  init(){try{if(!this.ctx){const c=this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.out=c.createDynamicsCompressor();this.out.threshold.value=-10;this.out.ratio.value=6;const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;this.end=c.createGain();this.end.gain.value=.84;this.out.connect(lim);lim.connect(this.end);this.end.connect(c.destination);this.sfx=c.createGain();this.sfx.connect(this.out);this.mus=c.createGain();this.dk=c.createGain();this.mus.connect(this.dk);this.dk.connect(this.out);this.vol();
@@ -914,7 +915,7 @@ class View{
    else if(e.t==='slam'){this.add({k:'crater',x:e.x,y:e.y,r:e.r,col:e.p?'#ffe08a':'#ff8a3c',L:34});this.add({k:'spirit',id:'frog',x:e.x,y:e.y+1,L:24});if(!mini){this.shake=Math.max(this.shake,e.p?.8:.35);Snd.fx(e.p?'hammer':'boom',e.p?1:.7)}}
    else if(e.t==='grade'){this.nums.push({x:e.x,y:e.y-1,s:e.s,a:0,L:36,big:1,col:e.bad?'#8f83a8':'#ffe08a'})}
    else if(e.t==='perfect'){this.add({k:'ring',x:e.x,y:e.y,r:3,col:'#ffe08a',L:14,w:.2});if(!mini)Snd.ping()}
-   else if(e.t==='beat'){if(!mini){Snd.fx('beat',e.big?1.1:.75,e.big?.9:1);if(e.big)Snd.sync(this.sim&&this.sim.bond?100:112.5)}}
+   else if(e.t==='beat'){if(!mini){Snd.fx('beat',e.big?1.1:.75,e.big?.9:1);if(e.big)Snd.sync(3600/this.sim.m.P)}}
    else if(e.t==='slash'||e.t==='dash'){this.add({k:'cut',pts:e.pts,col:e.t==='dash'?'#ff8a3c':'#9fe6ff',L:26,id:e.t==='dash'?'phoenix':'fox'});if(!mini){Snd.fx(e.t);this.shake=Math.max(this.shake,.25)}}
    else if(e.t==='seal'){this.add({k:'poly',pts:e.pts,col:'#a98bff',L:34});if(!mini){Snd.fx('seal',1.2);Snd.fx('beat',.7,.8);this.shake=Math.max(this.shake,.4)}}
    else if(e.t==='tap'){this.add({k:'ring',x:e.x,y:e.y,r:1.6,col:'#ffe04d',L:12,w:.2});if(!mini)Snd.fx('perfect',.5,.72+e.n*.14)}
@@ -1095,7 +1096,7 @@ const Gacha={on:false,
  tap(){if(this.go)this.go()},
  skip(){this.fast=true;clearTimeout(this.tm);const g=this.go;this.go=null;if(this.hurry)this.hurry();else if(g){this.go=null;clearTimeout(this.tm)}},
  async play(res,again,done){
-  this.init();Snd.init();$('gacha').hidden=false;this.size();this.on=true;this.fast=false;this.P=[];this.mode='gate';this.t=0;this.flash=0;$('gui').innerHTML='';$('gskip').hidden=false;
+  this.init();Snd.init();$('gacha').hidden=false;this.size();this.on=true;this.fast=false;this.P=[];this.mode='gate';this.t=0;this.flash=0;this.gold=0;this.hint=null;$('gui').innerHTML='';$('gskip').hidden=false;
   const best=res.some(r=>r.rar==='SSR')?'SSR':res.some(r=>r.rar==='SR')?'SR':'R';this.best=best;this.fake=best==='SSR';this.rate=0;
   const stage=async f=>{let skip;const s=new Promise(r=>skip=r);this.hurry=skip;await Promise.race([f(),s]);this.hurry=null};
   this.aura.tint('#5a2a7a',0);
